@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { isModuleLoadError } from "@/lib/module-load-error";
 import { ClassNoteProvider } from "@/components/class-note-provider";
 import { AppDialogs } from "@/components/app-dialogs";
 import { BottomNav } from "@/components/app-shell";
@@ -37,6 +38,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const needsReload = isModuleLoadError(error);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -45,10 +47,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 pb-24">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">ページを読み込めませんでした</h1>
-        <p className="mt-2 text-sm text-muted-foreground">もう一度試すか、ホームへ戻ってください。</p>
+        <p className="mt-2 text-sm text-muted-foreground">{needsReload ? "画面の読み込みに失敗しました。「もう一度試す」で最新の画面を読み込み直します。保存済みの課題や予定は消えません。" : "もう一度試すか、ホームへ戻ってください。"}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
+              if (needsReload) {
+                window.location.reload();
+                return;
+              }
               router.invalidate();
               reset();
             }}
@@ -56,9 +62,15 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             もう一度試す
           </button>
-          <Link to="/" className="inline-flex min-h-11 items-center rounded-xl border border-input bg-background px-5 text-sm font-bold">
-            ホームへ戻る
-          </Link>
+          {needsReload ? (
+            <button type="button" onClick={() => window.location.assign("/")} className="inline-flex min-h-11 items-center rounded-xl border border-input bg-background px-5 text-sm font-bold">
+              ホームへ戻る
+            </button>
+          ) : (
+            <Link to="/" className="inline-flex min-h-11 items-center rounded-xl border border-input bg-background px-5 text-sm font-bold">
+              ホームへ戻る
+            </Link>
+          )}
         </div>
       </div>
     </div>
