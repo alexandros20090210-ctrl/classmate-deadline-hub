@@ -1,0 +1,25 @@
+{
+  "name": "ClassNote",
+  "short_name": "ClassNote",
+  "description": "高校生向けの課題・予定共有サービス。1人でも便利。みんなで使うと、もっと便利。",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/icons/classnote-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/classnote-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

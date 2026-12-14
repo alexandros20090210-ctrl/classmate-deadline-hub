@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2" aria-label="ClassNote ホーム">
-      <img src="/favicon.svg" alt="" className="size-8" />
+      <img src="/icons/classnote-icon-192.png" alt="" className="size-8" />
       <span className="text-lg font-bold tracking-tight">
         Class<span className="text-primary">Note</span>
       </span>
