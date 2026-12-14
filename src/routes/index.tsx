@@ -31,6 +31,13 @@ function HomePage() {
   const { data, isLoaded, openTaskEditor } = useClassNote();
   const today = useTodayKey();
   const activeTasks = data.tasks.filter((task) => !task.completed);
+  const myTasks = data.tasks.filter((task) => task.origin === "personal");
+  const statusCounts = {
+    all: myTasks.length,
+    active: myTasks.filter((task) => !task.completed).length,
+    completed: myTasks.filter((task) => task.completed).length,
+    overdue: myTasks.filter((task) => !task.completed && today && task.dueDate < today).length,
+  };
   const todayTasks = sortTasks(
     data.tasks.filter(
       (task) =>
@@ -89,6 +96,31 @@ function HomePage() {
               <span className="text-xs font-bold text-muted-foreground">{todayCompleted}/{todayTotal} 完了</span>
             </div>
           )}
+        </section>
+
+        <section aria-labelledby="home-task-status-heading">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 id="home-task-status-heading" className="text-base font-bold">マイ課題の状況</h2>
+            <span className="text-xs text-muted-foreground">タップして絞り込み</span>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {([
+              { status: "all", label: "すべて", count: statusCounts.all },
+              { status: "active", label: "未完了", count: statusCounts.active },
+              { status: "completed", label: "完了", count: statusCounts.completed },
+              { status: "overdue", label: "期限切れ", count: statusCounts.overdue },
+            ] as const).map((item) => (
+              <Link
+                key={item.status}
+                to="/tasks"
+                search={{ status: item.status }}
+                className="min-h-[4.5rem] rounded-2xl bg-card p-2 text-center shadow-card transition-transform active:scale-[0.98]"
+              >
+                <p className="text-xl font-bold">{item.count}</p>
+                <p className={item.status === "overdue" ? "mt-1 text-[11px] font-bold text-destructive" : "mt-1 text-[11px] text-muted-foreground"}>{item.label}</p>
+              </Link>
+            ))}
+          </div>
         </section>
 
         {overdueTasks.length > 0 && (

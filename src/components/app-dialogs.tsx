@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useClassNote } from "@/components/class-note-provider";
+import { SubjectAddFields } from "@/components/subject-manager";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   EVENT_TYPES,
-  SUBJECTS,
+  getSubjects,
   validateEventInput,
   validateTaskInput,
   type EventInput,
@@ -47,12 +48,15 @@ export function AppDialogs() {
 }
 
 function TaskForm({ task, onClose }: { task: Task | undefined; onClose: () => void }) {
-  const { saveTask, deleteTask } = useClassNote();
+  const { data, saveTask, deleteTask } = useClassNote();
   const [title, setTitle] = useState(task?.title ?? "");
   const [subject, setSubject] = useState(task?.subject ?? "");
   const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
   const [details, setDetails] = useState(task?.details ?? "");
   const [error, setError] = useState("");
+  const [isAddingSubject, setIsAddingSubject] = useState(false);
+  const subjectOptions = getSubjects(data.customSubjects);
+  if (task?.subject && !subjectOptions.includes(task.subject)) subjectOptions.push(task.subject);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,11 +111,27 @@ function TaskForm({ task, onClose }: { task: Task | undefined; onClose: () => vo
             required
           >
             <option value="">教科を選択</option>
-            {SUBJECTS.map((item) => (
+            {subjectOptions.map((item) => (
               <option key={item} value={item}>{item}</option>
             ))}
           </select>
         </label>
+        <button
+          type="button"
+          onClick={() => setIsAddingSubject((current) => !current)}
+          className="flex min-h-11 items-center gap-1 text-sm font-bold text-primary"
+        >
+          <Plus className="size-4" />教科を追加
+        </button>
+        {isAddingSubject && (
+          <SubjectAddFields
+            onAdded={(name) => {
+              setSubject(name);
+              setIsAddingSubject(false);
+            }}
+            onCancel={() => setIsAddingSubject(false)}
+          />
+        )}
         <label className={LABEL_CLASS}>
           提出期限 <span className="text-destructive">必須</span>
           <input

@@ -9,6 +9,9 @@ import {
 } from "react";
 import {
   createSeedData,
+  getSubjects,
+  removeSubjectFromData,
+  renameSubjectInData,
   type ClassNoteData,
   type EventInput,
   type Profile,
@@ -18,13 +21,15 @@ import {
   type TaskInput,
 } from "@/lib/classnote";
 
-const STORAGE_KEY = "classnote-data-v1";
+const STORAGE_KEY = "classnote-data-v2";
+const PREVIOUS_STORAGE_KEY = "classnote-data-v1";
 
 const EMPTY_DATA: ClassNoteData = {
   tasks: [],
   events: [],
   profile: { name: "ゲスト生徒", className: "" },
   settings: { showCompletedOnHome: false },
+  customSubjects: [],
 };
 
 type EditorState =
@@ -46,12 +51,19 @@ type ClassNoteContextValue = {
   deleteEvent: (id: string) => void;
   updateProfile: (profile: Profile) => void;
   updateSettings: (settings: Settings) => void;
+  addSubject: (name: string) => void;
+  renameSubject: (previousName: string, nextName: string) => void;
+  deleteSubject: (name: string) => void;
   resetSamples: () => void;
 };
 
 const ClassNoteContext = createContext<ClassNoteContextValue | null>(null);
 
-function isStoredData(value: unknown): value is ClassNoteData {
+type StoredClassNoteData = Omit<ClassNoteData, "customSubjects"> & {
+  customSubjects?: unknown;
+};
+
+function isStoredData(value: unknown): value is StoredClassNoteData {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<ClassNoteData>;
   return (
@@ -62,6 +74,15 @@ function isStoredData(value: unknown): value is ClassNoteData {
   );
 }
 
+function normalizeCustomSubjects(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const names = value
+    .filter((item): item is string => typeof item === "string")
+    .map((name) => name.trim())
+    .filter((name) => name && name.length <= 40 && !getSubjects([]).includes(name));
+  return [...new Set(names)];
+}
+
 export function ClassNoteProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<ClassNoteData>(EMPTY_DATA);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -70,10 +91,12 @@ export function ClassNoteProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let initial = createSeedData(new Date());
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(PREVIOUS_STORAGE_KEY);
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
-        if (isStoredData(parsed)) initial = parsed;
+        if (isStoredData(parsed)) {
+          initial = { ...parsed, customSubjects: normalizeCustomSubjects(parsed.customSubjects) };
+        }
       }
     } catch {
       localStorage.removeItem(STORAGE_KEY);
@@ -169,6 +192,19 @@ export function ClassNoteProvider({ children }: { children: ReactNode }) {
     setData((current) => ({ ...current, settings }));
   }, []);
 
+  const addSubject = useCallback((name: string) => {
+    const trimmed = name.trim();
+    setData((current) => ({ ...current, customSubjects: [...current.customSubjects, trimmed] }));
+  }, []);
+
+  const renameSubject = useCallback((previousName: string, nextName: string) => {
+    setData((current) => renameSubjectInData(current, previousName, nextName));
+  }, []);
+
+  const deleteSubject = useCallback((name: string) => {
+    setData((current) => removeSubjectFromData(current, name));
+  }, []);
+
   const resetSamples = useCallback(() => {
     setData(createSeedData(new Date()));
   }, []);
@@ -188,6 +224,9 @@ export function ClassNoteProvider({ children }: { children: ReactNode }) {
       deleteEvent,
       updateProfile,
       updateSettings,
+      addSubject,
+      renameSubject,
+      deleteSubject,
       resetSamples,
     }),
     [
@@ -204,6 +243,9 @@ export function ClassNoteProvider({ children }: { children: ReactNode }) {
       deleteEvent,
       updateProfile,
       updateSettings,
+      addSubject,
+      renameSubject,
+      deleteSubject,
       resetSamples,
     ],
   );

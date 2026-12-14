@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { BookOpen, CheckCircle2, CircleAlert, ListTodo, Plus } from "lucide-react";
 import { useClassNote } from "@/components/class-note-provider";
@@ -10,9 +10,21 @@ import {
   TaskItem,
   useTodayKey,
 } from "@/components/app-shell";
-import { sortTasks, SUBJECTS } from "@/lib/classnote";
+import {
+  getSubjects,
+  matchesTaskStatus,
+  sortTasks,
+  type TaskStatusFilter,
+} from "@/lib/classnote";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/tasks")({
+  validateSearch: (search: Record<string, unknown>): { status: TaskStatusFilter } => {
+    const status = search["status"];
+    return {
+      status: status === "active" || status === "completed" || status === "overdue" ? status : "all",
+    };
+  },
   head: () => ({
     meta: [
       { title: "マイ課題 — ClassNote" },
@@ -26,61 +38,61 @@ export const Route = createFileRoute("/tasks")({
   component: TasksPage,
 });
 
-type StatusFilter = "all" | "active" | "completed";
+const STATUS_ITEMS = [
+  { value: "all", label: "すべて", icon: ListTodo },
+  { value: "active", label: "未完了", icon: BookOpen },
+  { value: "completed", label: "完了", icon: CheckCircle2 },
+  { value: "overdue", label: "期限切れ", icon: CircleAlert },
+] as const;
 
 function TasksPage() {
   const { data, openTaskEditor } = useClassNote();
+  const { status } = Route.useSearch();
   const today = useTodayKey();
-  const [status, setStatus] = useState<StatusFilter>("all");
   const [subject, setSubject] = useState("all");
   const myTasks = useMemo(() => data.tasks.filter((task) => task.origin === "personal"), [data.tasks]);
   const filtered = sortTasks(myTasks).filter((task) => {
-    const statusMatches =
-      status === "all" ||
-      (status === "active" && !task.completed) ||
-      (status === "completed" && task.completed);
-    return statusMatches && (subject === "all" || task.subject === subject);
+    return matchesTaskStatus(task, status, today) && (subject === "all" || task.subject === subject);
   });
-  const activeCount = myTasks.filter((task) => !task.completed).length;
-  const completedCount = myTasks.length - activeCount;
-  const overdueCount = myTasks.filter((task) => !task.completed && today && task.dueDate < today).length;
+  const subjectOptions = [...new Set([
+    ...getSubjects(data.customSubjects),
+    ...myTasks.map((task) => task.subject),
+  ])];
+  const counts: Record<TaskStatusFilter, number> = {
+    all: myTasks.length,
+    active: myTasks.filter((task) => !task.completed).length,
+    completed: myTasks.filter((task) => task.completed).length,
+    overdue: myTasks.filter((task) => !task.completed && today && task.dueDate < today).length,
+  };
+  const selectedLabel = STATUS_ITEMS.find((item) => item.value === status)?.label ?? "すべて";
 
   return (
     <PageMain>
       <PageHeader title="マイ課題" description="自分が登録した課題を期限順に管理" />
       <main className="mx-auto max-w-md space-y-6 px-5 pt-5">
-        <section className="grid grid-cols-3 gap-2" aria-label="課題の件数">
-          <div className="rounded-2xl bg-card p-3 text-center shadow-card">
-            <ListTodo className="mx-auto size-4 text-primary" />
-            <p className="mt-1 text-xl font-bold">{activeCount}</p>
-            <p className="text-[11px] text-muted-foreground">未完了</p>
-          </div>
-          <div className="rounded-2xl bg-card p-3 text-center shadow-card">
-            <CheckCircle2 className="mx-auto size-4 text-primary" />
-            <p className="mt-1 text-xl font-bold">{completedCount}</p>
-            <p className="text-[11px] text-muted-foreground">完了</p>
-          </div>
-          <div className="rounded-2xl bg-card p-3 text-center shadow-card">
-            <CircleAlert className="mx-auto size-4 text-destructive" />
-            <p className="mt-1 text-xl font-bold">{overdueCount}</p>
-            <p className="text-[11px] text-muted-foreground">期限切れ</p>
+        <section aria-label="課題の状況で絞り込み">
+          <div className="grid grid-cols-4 gap-2">
+            {STATUS_ITEMS.map(({ value, label, icon: Icon }) => (
+              <Link
+                key={value}
+                to="/tasks"
+                search={{ status: value }}
+                aria-pressed={status === value}
+                className={cn(
+                  "min-h-[4.75rem] rounded-2xl p-2 text-center shadow-card transition-colors",
+                  status === value ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
+                )}
+              >
+                <Icon className={cn("mx-auto size-4", status === value ? "text-primary-foreground" : value === "overdue" ? "text-destructive" : "text-primary")} />
+                <p className="mt-1 text-xl font-bold">{counts[value]}</p>
+                <p className={cn("text-[11px]", status !== value && "text-muted-foreground")}>{label}</p>
+              </Link>
+            ))}
           </div>
         </section>
 
-        <section className="grid grid-cols-2 gap-3" aria-label="課題の絞り込み">
-          <label className="text-xs font-bold text-muted-foreground">
-            完了状況
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value as StatusFilter)}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-medium text-foreground"
-            >
-              <option value="all">すべて</option>
-              <option value="active">未完了</option>
-              <option value="completed">完了済み</option>
-            </select>
-          </label>
-          <label className="text-xs font-bold text-muted-foreground">
+        <section aria-label="課題の教科で絞り込み">
+          <label className="block text-xs font-bold text-muted-foreground">
             教科
             <select
               value={subject}
@@ -88,14 +100,14 @@ function TasksPage() {
               className="mt-1.5 min-h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-medium text-foreground"
             >
               <option value="all">すべての教科</option>
-              {SUBJECTS.map((item) => <option key={item} value={item}>{item}</option>)}
+              {subjectOptions.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
         </section>
 
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-bold">課題一覧</h2>
+            <h2 className="text-base font-bold">{status === "all" ? "課題一覧" : `${selectedLabel}の課題`}</h2>
             <span className="text-xs text-muted-foreground">{filtered.length}件・期限順</span>
           </div>
           {filtered.length > 0 ? (
@@ -106,7 +118,7 @@ function TasksPage() {
             <EmptyState
               icon={BookOpen}
               title={myTasks.length === 0 ? "課題がまだありません" : "条件に合う課題がありません"}
-              description={myTasks.length === 0 ? "最初の課題を追加して、提出期限を管理しましょう。" : "完了状況や教科の条件を変えてみてください。"}
+              description={myTasks.length === 0 ? "最初の課題を追加して、提出期限を管理しましょう。" : "課題の状況や教科の条件を変えてみてください。"}
               action={myTasks.length === 0 ? (
                 <button type="button" onClick={() => openTaskEditor()} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground">
                   <Plus className="size-4" />課題を追加

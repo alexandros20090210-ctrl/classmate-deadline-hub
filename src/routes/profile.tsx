@@ -5,6 +5,7 @@ import { BookOpen, CalendarDays, CheckCircle2, RotateCcw, Settings2, UserRound }
 import { useClassNote } from "@/components/class-note-provider";
 import { PageHeader, PageMain } from "@/components/app-shell";
 import { Switch } from "@/components/ui/switch";
+import { SubjectManager } from "@/components/subject-manager";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -44,7 +45,7 @@ function ProfilePage() {
   }
 
   function restoreSamples() {
-    if (!window.confirm("現在の課題・予定・設定を削除し、サンプルデータに戻しますか？")) return;
+    if (!window.confirm("現在の課題・予定・追加教科・設定を削除し、サンプルデータに戻しますか？")) return;
     resetSamples();
     toast.success("サンプルデータに戻しました");
   }
@@ -66,7 +67,7 @@ function ProfilePage() {
             </div>
           </div>
           <div className="mt-5 grid grid-cols-3 divide-x divide-border text-center">
-            <Link to="/tasks" className="px-2 py-1">
+            <Link to="/tasks" search={{ status: "all" }} className="px-2 py-1">
               <BookOpen className="mx-auto size-4 text-primary" />
               <p className="mt-1 text-xl font-bold">{data.tasks.length}</p>
               <p className="text-[11px] text-muted-foreground">課題</p>
@@ -112,6 +113,8 @@ function ProfilePage() {
           </form>
         </section>
 
+        <SubjectManager />
+
         <section>
           <h2 className="mb-3 flex items-center gap-2 text-base font-bold"><Settings2 className="size-4 text-primary" />アプリの設定</h2>
           <div className="rounded-2xl bg-card p-4 shadow-card">
@@ -127,7 +130,7 @@ function ProfilePage() {
               />
             </div>
           </div>
-          <p className="mt-3 text-xs leading-5 text-muted-foreground">課題、予定、ユーザー情報、設定はこのブラウザに保存されます。別のスマートフォンとは同期されません。</p>
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">課題、予定、教科、ユーザー情報、設定はこのブラウザに保存されます。別のスマートフォンとは同期されません。</p>
         </section>
 
         <section>

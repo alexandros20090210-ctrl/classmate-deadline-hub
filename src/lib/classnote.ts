@@ -49,7 +49,53 @@ export type ClassNoteData = {
   events: SchoolEvent[];
   profile: Profile;
   settings: Settings;
+  customSubjects: string[];
 };
+
+export type TaskStatusFilter = "all" | "active" | "completed" | "overdue";
+
+export function matchesTaskStatus(
+  task: Pick<Task, "completed" | "dueDate">,
+  status: TaskStatusFilter,
+  today: string,
+): boolean {
+  if (status === "all") return true;
+  if (status === "active") return !task.completed;
+  if (status === "completed") return task.completed;
+  return !task.completed && Boolean(today) && task.dueDate < today;
+}
+
+export function getSubjects(customSubjects: string[]): string[] {
+  return [...new Set([...SUBJECTS, ...customSubjects.map((name) => name.trim()).filter(Boolean)])];
+}
+
+export function validateSubjectName(name: string, customSubjects: string[]): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return "教科名を入力してください";
+  if (trimmed.length > 40) return "教科名は40文字以内で入力してください";
+  if (getSubjects(customSubjects).includes(trimmed)) return "同じ名前の教科がすでに登録されています";
+  return null;
+}
+
+export function renameSubjectInData(
+  data: ClassNoteData,
+  previousName: string,
+  nextName: string,
+): ClassNoteData {
+  const trimmed = nextName.trim();
+  return {
+    ...data,
+    customSubjects: data.customSubjects.map((name) => name === previousName ? trimmed : name),
+    tasks: data.tasks.map((task) => task.subject === previousName ? { ...task, subject: trimmed } : task),
+  };
+}
+
+export function removeSubjectFromData(data: ClassNoteData, name: string): ClassNoteData {
+  return {
+    ...data,
+    customSubjects: data.customSubjects.filter((subject) => subject !== name),
+  };
+}
 
 export type TaskTiming = "overdue" | "today" | "upcoming" | "later";
 
@@ -230,5 +276,6 @@ export function createSeedData(now: Date): ClassNoteData {
     ],
     profile: { name: "ゲスト生徒", className: "2年B組" },
     settings: { showCompletedOnHome: false },
+    customSubjects: [],
   };
 }
