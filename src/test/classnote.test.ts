@@ -55,6 +55,11 @@ describe("教科の管理", () => {
     expect(getSubjects(["古典探究"])).toContain("古典探究");
   });
 
+  it("基本教科に「その他」は含めない", () => {
+    expect(getSubjects([])).toEqual(["数学Ⅱ", "英語コミュ", "化学基礎", "現代文", "日本史", "物理基礎"]);
+    expect(getSubjects(["古典探究"])).not.toContain("その他");
+  });
+
   it("基本教科・追加教科と同じ名前は重複登録できない", () => {
     expect(validateSubjectName("数学Ⅱ", [])).toBe("同じ名前の教科がすでに登録されています");
     expect(validateSubjectName("古典探究", ["古典探究"])).toBe("同じ名前の教科がすでに登録されています");

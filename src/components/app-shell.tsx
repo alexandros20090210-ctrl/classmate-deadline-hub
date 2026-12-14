@@ -80,7 +80,7 @@ export function BottomNav() {
           <li key={to}>
             <Link
               to={to}
-              activeOptions={{ exact: true }}
+              activeOptions={{ exact: true, includeSearch: false }}
               activeProps={{ className: "text-primary" }}
               inactiveProps={{ className: "text-muted-foreground" }}
               className="flex min-h-16 w-full flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium"

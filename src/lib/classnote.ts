@@ -5,7 +5,6 @@ export const SUBJECTS = [
   "現代文",
   "日本史",
   "物理基礎",
-  "その他",
 ] as const;
 
 export const EVENT_TYPES = ["テスト", "学校行事", "提出日", "その他"] as const;
