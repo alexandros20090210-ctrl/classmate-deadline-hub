@@ -1,159 +1,159 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Bell, BookOpen, CalendarDays, CheckCircle2, CircleAlert } from "lucide-react";
+import { useClassNote } from "@/components/class-note-provider";
 import {
-  Plus, BookOpen, Users, School, User, Clock, ChevronRight, Bell, Check,
-} from "lucide-react";
+  EmptyState,
+  EventItem,
+  FloatingTaskButton,
+  Logo,
+  PageMain,
+  SectionHeading,
+  TaskItem,
+  useTodayKey,
+} from "@/components/app-shell";
+import { dateFromKey, formatDate, sortTasks } from "@/lib/classnote";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ClassNote — ホーム" },
-      { name: "description", content: "今日やるべき課題と期限が近い課題をひと目で。高校生向けの課題・予定共有サービス。" },
-      { property: "og:title", content: "ClassNote — ホーム" },
-      { property: "og:description", content: "1人でも便利。みんなで使うと、もっと便利。" },
+      { title: "ClassNote — 今日の課題と予定" },
+      { name: "description", content: "今日やるべき課題、期限が近い課題、直近の予定をひと目で確認できる高校生向け課題管理アプリ。" },
+      { property: "og:title", content: "ClassNote — 今日の課題と予定" },
+      { property: "og:description", content: "1人でも便利。みんなで使うと、もっと便利。今日の課題と予定を簡単に管理。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  component: HomePage,
 });
 
-type Task = { id: number; subject: string; title: string; due: string; shared?: number };
-
-const todayTasks: Task[] = [
-  { id: 1, subject: "数学Ⅱ", title: "教科書 p.82〜85 練習問題", due: "1限まで" },
-  { id: 2, subject: "英語コミュ", title: "Lesson 6 本文の音読・和訳", due: "放課後", shared: 12 },
-  { id: 3, subject: "化学基礎", title: "実験レポートの考察を書く", due: "23:59" },
-];
-
-const upcoming: Task[] = [
-  { id: 4, subject: "現代文", title: "「こころ」感想文 800字", due: "明日", shared: 28 },
-  { id: 5, subject: "日本史", title: "第4章 まとめプリント", due: "あと3日" },
-  { id: 6, subject: "物理基礎", title: "小テスト対策ワーク", due: "あと5日", shared: 9 },
-];
-
-function Logo() {
-  return (
-    <div className="flex items-center gap-2">
-      <img src="/favicon.svg" alt="" className="size-8" />
-      <span className="text-lg font-bold tracking-tight">
-        Class<span className="text-primary">Note</span>
-      </span>
-    </div>
+function HomePage() {
+  const { data, isLoaded, openTaskEditor } = useClassNote();
+  const today = useTodayKey();
+  const activeTasks = data.tasks.filter((task) => !task.completed);
+  const todayTasks = sortTasks(
+    data.tasks.filter(
+      (task) =>
+        task.dueDate === today && (data.settings.showCompletedOnHome || !task.completed),
+    ),
   );
-}
-
-function useToday() {
-  const [label, setLabel] = useState<{ date: string; day: string } | null>(null);
-  useEffect(() => {
-    const d = new Date();
-    setLabel({
-      date: `${d.getMonth() + 1}月${d.getDate()}日`,
-      day: `${"日月火水木金土"[d.getDay()] ?? ""}曜日`,
-    });
-  }, []);
-  return label;
-}
-
-function TodayItem({ task }: { task: Task }) {
-  const [done, setDone] = useState(false);
-  return (
-    <li className="flex items-center gap-3 py-3">
-      <button
-        aria-label={done ? "未完了に戻す" : "完了にする"}
-        onClick={() => setDone(!done)}
-        className={`grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${done ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
-      >
-        {done && <Check className="size-3.5" strokeWidth={3} />}
-      </button>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-primary">{task.subject}</p>
-        <p className={`truncate text-[15px] font-medium ${done ? "text-muted-foreground line-through" : ""}`}>{task.title}</p>
-      </div>
-      <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">{task.due}</span>
-    </li>
-  );
-}
-
-function Index() {
-  const today = useToday();
-  const navItems = [
-    { label: "マイ課題", icon: BookOpen, active: true },
-    { label: "共有", icon: Users },
-    { label: "クラス", icon: School },
-    { label: "マイページ", icon: User },
-  ];
+  const overdueTasks = sortTasks(activeTasks.filter((task) => today && task.dueDate < today));
+  const upcomingTasks = sortTasks(
+    activeTasks.filter((task) => today && task.dueDate > today),
+  ).slice(0, 4);
+  const upcomingEvents = [...data.events]
+    .filter((event) => today && event.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 3);
+  const todayCompleted = data.tasks.filter((task) => task.dueDate === today && task.completed).length;
+  const todayTotal = data.tasks.filter((task) => task.dueDate === today).length;
+  const todayDate = dateFromKey(today);
 
   return (
-    <div className="mx-auto min-h-dvh max-w-md bg-background pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-background/85 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-md">
-        <Logo />
-        <button aria-label="お知らせ" className="relative grid size-10 place-items-center rounded-full bg-card shadow-card">
-          <Bell className="size-5" />
-          <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-primary" />
-        </button>
+    <PageMain>
+      <header className="sticky top-0 z-20 flex items-center justify-between bg-background/90 px-5 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-md items-center justify-between">
+          <Logo />
+          <Link
+            to="/class"
+            aria-label="クラスのお知らせ"
+            className="relative grid size-11 place-items-center rounded-full bg-card shadow-card"
+          >
+            <Bell className="size-5" />
+            <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-primary" />
+          </Link>
+        </div>
       </header>
 
-      <main className="space-y-6 px-5 pt-2">
+      <main className="mx-auto max-w-md space-y-7 px-5 pt-3">
         <section>
-          <p className="text-sm text-muted-foreground">{today?.day ?? "\u00a0"}</p>
-          <h1 className="text-3xl font-bold tracking-tight">{today?.date ?? "\u00a0"}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">今日の課題はあと <span className="font-bold text-primary">{todayTasks.length}件</span>。がんばろう！</p>
+          <p className="text-sm font-medium text-primary">{todayDate ? `${"日月火水木金土"[todayDate.getDay()] ?? ""}曜日` : "\u00a0"}</p>
+          <h1 className="mt-0.5 text-3xl font-bold tracking-tight">
+            {todayDate ? `${todayDate.getMonth() + 1}月${todayDate.getDate()}日` : "今日のClassNote"}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {todayTotal > 0 ? (
+              <>今日の課題はあと <span className="font-bold text-primary">{todayTotal - todayCompleted}件</span>。一つずつ終わらせよう！</>
+            ) : (
+              "今日の課題はありません。ゆっくり休みましょう。"
+            )}
+          </p>
+          {todayTotal > 0 && (
+            <div className="mt-4 flex items-center gap-3">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-all"
+                  style={{ width: `${Math.round((todayCompleted / todayTotal) * 100)}%` }}
+                />
+              </div>
+              <span className="text-xs font-bold text-muted-foreground">{todayCompleted}/{todayTotal} 完了</span>
+            </div>
+          )}
         </section>
 
-        <section className="rounded-2xl bg-card p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold">今日やること</h2>
-            <span className="text-xs text-muted-foreground">{todayTasks.length}件</span>
-          </div>
-          <ul className="mt-1 divide-y divide-border">
-            {todayTasks.map((t) => <TodayItem key={t.id} task={t} />)}
-          </ul>
+        {overdueTasks.length > 0 && (
+          <section aria-labelledby="overdue-heading">
+            <div className="mb-3 flex items-center gap-2 text-destructive">
+              <CircleAlert className="size-4" />
+              <h2 id="overdue-heading" className="text-sm font-bold">期限切れの課題 {overdueTasks.length}件</h2>
+            </div>
+            <div className="divide-y divide-border rounded-2xl border border-destructive/20 bg-card px-4 shadow-card">
+              {overdueTasks.map((task) => <TaskItem key={task.id} task={task} today={today} compact />)}
+            </div>
+          </section>
+        )}
+
+        <section>
+          <SectionHeading title="今日やること" count={todayTasks.length} linkTo="/tasks" />
+          {todayTasks.length > 0 ? (
+            <div className="divide-y divide-border rounded-2xl bg-card px-4 shadow-card">
+              {todayTasks.map((task) => <TaskItem key={task.id} task={task} today={today} compact />)}
+            </div>
+          ) : (
+            <EmptyState
+              icon={CheckCircle2}
+              title={todayTotal > 0 ? "今日の課題はすべて完了！" : "今日の課題はありません"}
+              description={todayTotal > 0 ? "よくがんばりました。明日の準備も確認しましょう。" : "新しい課題を登録すると、ここに表示されます。"}
+              action={
+                <button type="button" onClick={() => openTaskEditor()} className="min-h-11 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground">
+                  課題を追加する
+                </button>
+              }
+            />
+          )}
         </section>
 
         <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-bold">期限が近い課題</h2>
-            <button className="flex items-center text-sm font-medium text-primary">すべて見る<ChevronRight className="size-4" /></button>
-          </div>
-          <ul className="space-y-3">
-            {upcoming.map((t, i) => (
-              <li key={t.id} className="flex items-center gap-4 rounded-2xl bg-card p-4 shadow-card">
-                <div className={`w-1 self-stretch rounded-full ${i === 0 ? "bg-destructive" : i === 1 ? "bg-warning" : "bg-primary"}`} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-muted-foreground">{t.subject}</p>
-                  <p className="truncate text-[15px] font-medium">{t.title}</p>
-                  {t.shared && (
-                    <p className="mt-1 flex items-center gap-1 text-xs text-primary"><Users className="size-3.5" />クラスの{t.shared}人が登録</p>
-                  )}
-                </div>
-                <span className={`flex shrink-0 items-center gap-1 text-xs font-bold ${i === 0 ? "text-destructive" : "text-foreground"}`}><Clock className="size-3.5" />{t.due}</span>
-              </li>
-            ))}
-          </ul>
+          <SectionHeading title="期限が近い課題" count={upcomingTasks.length} linkTo="/tasks" />
+          {upcomingTasks.length > 0 ? (
+            <div className="space-y-3">
+              {upcomingTasks.map((task) => <TaskItem key={task.id} task={task} today={today} />)}
+            </div>
+          ) : (
+            <EmptyState icon={BookOpen} title="これからの課題はありません" description="提出期限を登録すると、期限順にここへ並びます。" />
+          )}
         </section>
 
-        <p className="pt-2 text-center text-xs text-muted-foreground">1人でも便利。みんなで使うと、もっと便利。</p>
+        <section>
+          <SectionHeading title="直近の予定" count={upcomingEvents.length} linkTo="/schedule" />
+          {upcomingEvents.length > 0 ? (
+            <div className="space-y-3">
+              {upcomingEvents.map((event) => <EventItem key={event.id} event={event} />)}
+            </div>
+          ) : (
+            <EmptyState
+              icon={CalendarDays}
+              title="直近の予定はありません"
+              description="テストや学校行事を予定画面から追加できます。"
+              action={<Link to="/schedule" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground">予定を確認する</Link>}
+            />
+          )}
+        </section>
+
+        <p className="pb-2 pt-1 text-center text-xs text-muted-foreground">1人でも便利。みんなで使うと、もっと便利。</p>
       </main>
-
-      <button
-        aria-label="課題を追加"
-        className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-[max(1.25rem,calc(50%-14rem+1.25rem))] flex items-center gap-1.5 rounded-full bg-primary px-5 py-3.5 font-bold text-primary-foreground shadow-fab active:scale-95 transition-transform"
-      >
-        <Plus className="size-5" strokeWidth={2.5} />課題を追加
-      </button>
-
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
-        <ul className="mx-auto grid max-w-md grid-cols-4">
-          {navItems.map(({ label, icon: Icon, active }) => (
-            <li key={label}>
-              <button className={`flex w-full flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${active ? "text-primary" : "text-muted-foreground"}`}>
-                <Icon className="size-6" strokeWidth={active ? 2.4 : 1.8} />{label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
+      <FloatingTaskButton />
+      {!isLoaded && <span className="sr-only">保存したデータを読み込んでいます</span>}
+    </PageMain>
   );
 }

@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- ClassNote's prototype data layer is a React context backed by versioned localStorage; keep task/event operations behind this boundary so a future remote store can replace persistence without rewriting screens.
+- Shared and class content is explicitly sample-only until real user sharing exists; label it as such and never imply that data was sent to another user.
