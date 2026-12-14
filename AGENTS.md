@@ -31,4 +31,4 @@ use the editor.
 
 - ClassNote's prototype data layer is a React context backed by versioned localStorage; keep task/event operations behind this boundary so a future remote store can replace persistence without rewriting screens.
 - Shared and class content is explicitly sample-only until real user sharing exists; label it as such and never imply that data was sent to another user.
-- Classify dynamic-module load failures in src/lib/module-load-error.ts and recover with a document navigation, not router invalidation, because rejected imports remain cached for the document lifetime; keep normal application-error retries unchanged.
+- Classify dynamic-module load failures in src/lib/module-load-error.ts and recover with a document navigation (one automatic reload per cooldown, then manual buttons), not router invalidation, because rejected imports remain cached for the document lifetime; keep normal application-error retries unchanged.

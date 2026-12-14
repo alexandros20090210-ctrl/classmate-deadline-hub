@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { isModuleLoadError } from "@/lib/module-load-error";
+import { isModuleLoadError, tryAutoReload } from "@/lib/module-load-error";
 import { ClassNoteProvider } from "@/components/class-note-provider";
 import { AppDialogs } from "@/components/app-dialogs";
 import { BottomNav } from "@/components/app-shell";
@@ -40,8 +40,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   const needsReload = isModuleLoadError(error);
   useEffect(() => {
+    if (needsReload && tryAutoReload()) return;
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+  }, [error, needsReload]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 pb-24">
